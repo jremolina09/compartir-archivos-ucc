@@ -217,10 +217,27 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
     }
 
     try {
-      const subjectName = subjects.find(s => s.id === subjectId)?.name || 'la materia';
+      const subject = subjects.find(s => s.id === subjectId);
+      if (!subject) {
+        alert('Error: Materia no encontrada');
+        return;
+      }
+      
+      const subjectName = subject.name || 'la materia';
+      
+      // Validar que el profesor sea el dueño de la materia
+      if (userProfile.role !== 'profesor') {
+        alert('Error: Solo los profesores pueden eliminar materias');
+        return;
+      }
+      
+      if (subject.professorId !== userProfile.uid) {
+        alert('Error: No tienes permiso para eliminar esta materia. Solo puedes eliminar las materias que has creado.');
+        return;
+      }
       
       // Eliminar la materia
-      await deleteSubject(subjectId);
+      await deleteSubject(subjectId, userProfile.uid);
       
       // Si la materia eliminada estaba seleccionada, limpiar la selección
       if (selectedSubject === subjectId) {
@@ -400,7 +417,7 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
                               </SelectContent>
                             </Select>
                             
-                            {selectedSubject && (
+                            {selectedSubject && uniqueProfessorSubjects.some(s => s.id === selectedSubject) && (
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button 
@@ -551,7 +568,7 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
                               </SelectContent>
                             </Select>
                             
-                            {selectedSubject && (
+                            {selectedSubject && uniqueProfessorSubjects.some(s => s.id === selectedSubject) && (
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button 

@@ -263,9 +263,25 @@ export const deleteAllSubjects = async (): Promise<number> => {
   }
 };
 
-export const deleteSubject = async (subjectId: string): Promise<void> => {
+export const deleteSubject = async (subjectId: string, professorId: string): Promise<void> => {
   try {
-    await deleteDoc(doc(db, 'subjects', subjectId));
+    // Primero verificar que la materia existe y que el profesor es el dueño
+    const subjectRef = doc(db, 'subjects', subjectId);
+    const subjectSnap = await getDoc(subjectRef);
+    
+    if (!subjectSnap.exists()) {
+      throw new Error('La materia no existe');
+    }
+    
+    const subjectData = subjectSnap.data() as Subject;
+    
+    // Validar que el profesor sea el dueño de la materia
+    if (subjectData.professorId !== professorId) {
+      throw new Error('No tienes permiso para eliminar esta materia. Solo el profesor que la creó puede eliminarla.');
+    }
+    
+    // Si todo está bien, eliminar la materia
+    await deleteDoc(subjectRef);
   } catch (error) {
     console.error('Error deleting subject:', error);
     throw error;
