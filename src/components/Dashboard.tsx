@@ -49,6 +49,7 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [isLoadingCareers, setIsLoadingCareers] = useState(true);
   const [activeTab, setActiveTab] = useState<string>(userProfile.role === 'profesor' ? 'subjects' : 'activities');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   // Función para cargar materias del profesor
   const loadProfessorSubjects = async () => {
@@ -213,6 +214,7 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
   const handleDeleteSubject = async (subjectId: string) => {
     if (!subjectId) {
       alert('Error: No se seleccionó ninguna materia');
+      setDeleteDialogOpen(false);
       return;
     }
 
@@ -220,6 +222,7 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
       const subject = subjects.find(s => s.id === subjectId);
       if (!subject) {
         alert('Error: Materia no encontrada');
+        setDeleteDialogOpen(false);
         return;
       }
       
@@ -228,16 +231,21 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
       // Validar que el profesor sea el dueño de la materia
       if (userProfile.role !== 'profesor') {
         alert('Error: Solo los profesores pueden eliminar materias');
+        setDeleteDialogOpen(false);
         return;
       }
       
       if (subject.professorId !== userProfile.uid) {
         alert('Error: No tienes permiso para eliminar esta materia. Solo puedes eliminar las materias que has creado.');
+        setDeleteDialogOpen(false);
         return;
       }
       
       // Eliminar la materia
       await deleteSubject(subjectId, userProfile.uid);
+      
+      // Cerrar el diálogo
+      setDeleteDialogOpen(false);
       
       // Si la materia eliminada estaba seleccionada, limpiar la selección
       if (selectedSubject === subjectId) {
@@ -261,6 +269,7 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
     } catch (error: any) {
       console.error('Error eliminando materia:', error);
       alert(`Error al eliminar la materia: ${error.message || 'Error desconocido'}`);
+      setDeleteDialogOpen(false);
     }
   };
 
@@ -418,46 +427,17 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
                             </Select>
                             
                             {selectedSubject && uniqueProfessorSubjects.some(s => s.id === selectedSubject) && (
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button 
-                                    variant="destructive" 
-                                    size="icon"
-                                    title="Eliminar materia"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>¿Eliminar materia?</AlertDialogTitle>
-                                    <div className="space-y-2">
-                                      <AlertDialogDescription>
-                                        Estás por eliminar la materia <strong>"{subjects.find(s => s.id === selectedSubject)?.name || ''}"</strong>.
-                                      </AlertDialogDescription>
-                                      <AlertDialogDescription>
-                                        <strong className="text-red-600">Esta acción no se puede deshacer.</strong>
-                                      </AlertDialogDescription>
-                                      <AlertDialogDescription>
-                                        También se eliminarán: inscripciones, actividades, trabajos y archivos relacionados.
-                                      </AlertDialogDescription>
-                                    </div>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        const subjectIdToDelete = selectedSubject;
-                                        handleDeleteSubject(subjectIdToDelete);
-                                      }}
-                                      className="bg-red-600 hover:bg-red-700"
-                                    >
-                                      Eliminar
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
+                              <Button 
+                                variant="destructive" 
+                                size="icon"
+                                title="Eliminar materia"
+                                onClick={() => {
+                                  console.log('Botón de eliminar clickeado');
+                                  setDeleteDialogOpen(true);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             )}
                           </div>
 
@@ -482,6 +462,38 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
                             </div>
                           )}
                         </div>
+                        
+                        {/* AlertDialog siempre renderizado pero controlado por estado */}
+                        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>¿Eliminar materia?</AlertDialogTitle>
+                              <div className="space-y-2">
+                                <AlertDialogDescription>
+                                  Estás por eliminar la materia <strong>"{subjects.find(s => s.id === selectedSubject)?.name || ''}"</strong>.
+                                </AlertDialogDescription>
+                                <AlertDialogDescription>
+                                  <strong className="text-red-600">Esta acción no se puede deshacer.</strong>
+                                </AlertDialogDescription>
+                                <AlertDialogDescription>
+                                  También se eliminarán: inscripciones, actividades, trabajos y archivos relacionados.
+                                </AlertDialogDescription>
+                              </div>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel onClick={() => setDeleteDialogOpen(false)}>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={async () => {
+                                  const subjectIdToDelete = selectedSubject;
+                                  await handleDeleteSubject(subjectIdToDelete);
+                                }}
+                                className="bg-red-600 hover:bg-red-700"
+                              >
+                                Eliminar
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </CardContent>
                     </Card>
                   </TabsContent>
@@ -569,46 +581,17 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
                             </Select>
                             
                             {selectedSubject && uniqueProfessorSubjects.some(s => s.id === selectedSubject) && (
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button 
-                                    variant="destructive" 
-                                    size="icon"
-                                    title="Eliminar materia"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>¿Eliminar materia?</AlertDialogTitle>
-                                    <div className="space-y-2">
-                                      <AlertDialogDescription>
-                                        Estás por eliminar la materia <strong>"{subjects.find(s => s.id === selectedSubject)?.name || ''}"</strong>.
-                                      </AlertDialogDescription>
-                                      <AlertDialogDescription>
-                                        <strong className="text-red-600">Esta acción no se puede deshacer.</strong>
-                                      </AlertDialogDescription>
-                                      <AlertDialogDescription>
-                                        También se eliminarán: inscripciones, actividades, trabajos y archivos relacionados.
-                                      </AlertDialogDescription>
-                                    </div>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        const subjectIdToDelete = selectedSubject;
-                                        handleDeleteSubject(subjectIdToDelete);
-                                      }}
-                                      className="bg-red-600 hover:bg-red-700"
-                                    >
-                                      Eliminar
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
+                              <Button 
+                                variant="destructive" 
+                                size="icon"
+                                title="Eliminar materia"
+                                onClick={() => {
+                                  console.log('Botón de eliminar clickeado');
+                                  setDeleteDialogOpen(true);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             )}
                           </div>
 
@@ -624,6 +607,38 @@ export function Dashboard({ userProfile, onLogout }: DashboardProps) {
                             </div>
                           )}
                         </div>
+                        
+                        {/* AlertDialog siempre renderizado pero controlado por estado */}
+                        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>¿Eliminar materia?</AlertDialogTitle>
+                              <div className="space-y-2">
+                                <AlertDialogDescription>
+                                  Estás por eliminar la materia <strong>"{subjects.find(s => s.id === selectedSubject)?.name || ''}"</strong>.
+                                </AlertDialogDescription>
+                                <AlertDialogDescription>
+                                  <strong className="text-red-600">Esta acción no se puede deshacer.</strong>
+                                </AlertDialogDescription>
+                                <AlertDialogDescription>
+                                  También se eliminarán: inscripciones, actividades, trabajos y archivos relacionados.
+                                </AlertDialogDescription>
+                              </div>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel onClick={() => setDeleteDialogOpen(false)}>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={async () => {
+                                  const subjectIdToDelete = selectedSubject;
+                                  await handleDeleteSubject(subjectIdToDelete);
+                                }}
+                                className="bg-red-600 hover:bg-red-700"
+                              >
+                                Eliminar
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </CardContent>
                     </Card>
                   </TabsContent>
