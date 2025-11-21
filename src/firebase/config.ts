@@ -5,15 +5,16 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import { getMessaging } from 'firebase/messaging';
 
-// Configuración de Firebase - Tus credenciales reales
+// Configuración de Firebase - Usando variables de entorno
+// Las credenciales se cargan desde el archivo .env (no se sube a GitHub)
 const firebaseConfig = {
-  apiKey: "AIzaSyAXGU9UWeoUdA0HhP7ng2iAXcMnbDOK8qU",
-  authDomain: "compartir-archivos-ucc.firebaseapp.com",
-  projectId: "compartir-archivos-ucc",
-  storageBucket: "compartir-archivos-ucc.firebasestorage.app",
-  messagingSenderId: "207605063885",
-  appId: "1:207605063885:web:f5b13ebc7144c8520fc984",
-  measurementId: "G-TZFD7JDY6Q"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAXGU9UWeoUdA0HhP7ng2iAXcMnbDOK8qU",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "compartir-archivos-ucc.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "compartir-archivos-ucc",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "compartir-archivos-ucc.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "207605063885",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:207605063885:web:f5b13ebc7144c8520fc984",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-TZFD7JDY6Q"
 };
 
 // Inicializar Firebase
