@@ -5,13 +5,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Badge } from './ui/badge';
-import { Calendar, FileText, Upload, Download, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Calendar, FileText, Upload, Download, CheckCircle2, AlertCircle, MessageSquare } from 'lucide-react';
 import { 
   getAssignmentsBySubject,
   createStudentSubmission,
   getSubmissionsByStudent,
+  getCommentsBySubmission,
   Assignment,
-  StudentSubmission
+  StudentSubmission,
+  Comment
 } from '../firebase/firestore';
 import { getFilesByIds, FileMetadata as FileMetadataType } from '../firebase/firestore';
 import { uploadFile } from '../firebase/storage';
@@ -34,6 +36,7 @@ export function StudentAssignments({
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<StudentSubmission[]>([]);
   const [assignmentFiles, setAssignmentFiles] = useState<Record<string, FileMetadataType[]>>({});
+  const [submissionComments, setSubmissionComments] = useState<Record<string, Comment[]>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [submittingFor, setSubmittingFor] = useState<string | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -64,6 +67,14 @@ export function StudentAssignments({
         }
       }
       setAssignmentFiles(filesMap);
+      
+      // Cargar comentarios para cada entrega
+      const commentsMap: Record<string, Comment[]> = {};
+      for (const submission of submissionsData) {
+        const comments = await getCommentsBySubmission(submission.id);
+        commentsMap[submission.id] = comments;
+      }
+      setSubmissionComments(commentsMap);
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
@@ -229,21 +240,67 @@ export function StudentAssignments({
                 )}
 
                 {submitted && submission && (
-                  <div className="p-3 bg-green-50 rounded-lg border border-green-200">
-                    <div className="flex items-center gap-2 text-sm text-green-700 mb-2">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span className="font-semibold">Trabajo Entregado</span>
-                      <span className="text-xs">
-                        ({new Intl.DateTimeFormat('es-ES').format(submission.submittedAt)})
-                      </span>
+                  <>
+                    <div className="p-3 bg-green-50 rounded-lg border border-green-200">
+                      <div className="flex items-center gap-2 text-sm text-green-700 mb-2">
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span className="font-semibold">Trabajo Entregado</span>
+                        <span className="text-xs">
+                          ({new Intl.DateTimeFormat('es-ES').format(submission.submittedAt)})
+                        </span>
+                      </div>
+                      {submission.status === 'graded' && submission.grade && (
+                        <div className="text-sm">
+                          <span className="font-semibold">Calificación: </span>
+                          {submission.grade}/100
+                        </div>
+                      )}
                     </div>
-                    {submission.status === 'graded' && submission.grade && (
-                      <div className="text-sm">
-                        <span className="font-semibold">Calificación: </span>
-                        {submission.grade}/100
+                    
+                    {/* Comentarios del profesor */}
+                    {submissionComments[submission.id] && submissionComments[submission.id].length > 0 && (
+                      <div className="space-y-2 border-t pt-4 mt-4">
+                        <Label className="text-sm font-semibold flex items-center gap-2">
+                          <MessageSquare className="w-4 h-4" />
+                          Comentarios ({submissionComments[submission.id].length})
+                        </Label>
+                        
+                        <div className="space-y-2 max-h-64 overflow-y-auto">
+                          {submissionComments[submission.id].map((comment) => (
+                            <div
+                              key={comment.id}
+                              className={`p-3 rounded ${
+                                comment.isProfessor 
+                                  ? 'bg-blue-50 border border-blue-200' 
+                                  : 'bg-gray-50 border'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="text-xs font-semibold">
+                                  {comment.userName}
+                                  {comment.isProfessor && (
+                                    <Badge variant="outline" className="ml-2 text-xs">
+                                      Profesor
+                                    </Badge>
+                                  )}
+                                </span>
+                                <span className="text-xs text-gray-500">
+                                  {new Intl.DateTimeFormat('es-ES', {
+                                    year: 'numeric',
+                                    month: 'short',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  }).format(comment.createdAt)}
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-700">{comment.content}</p>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
-                  </div>
+                  </>
                 )}
 
                 {!submitted && (

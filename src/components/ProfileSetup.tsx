@@ -5,6 +5,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { checkEmailWithDifferentRole } from '../firebase/auth';
 
 interface Career {
   id: string;
@@ -14,13 +15,17 @@ interface Career {
 interface ProfileSetupProps {
   careers: Career[];
   initialName?: string;
+  userEmail?: string;
+  userId?: string;
   onComplete: (data: { name: string; role: string; careerId: string }) => void;
 }
 
-export function ProfileSetup({ careers, initialName = '', onComplete }: ProfileSetupProps) {
+export function ProfileSetup({ careers, initialName = '', userEmail = '', userId = '', onComplete }: ProfileSetupProps) {
   const [name, setName] = useState(initialName);
   const [role, setRole] = useState('estudiante');
   const [careerId, setCareerId] = useState('');
+  const [isValidating, setIsValidating] = useState(false);
+  const [error, setError] = useState('');
 
   // Eliminar duplicados por nombre (mantener solo una carrera por nombre)
   const removeDuplicatesByName = (items: Career[]): Career[] => {
@@ -36,10 +41,36 @@ export function ProfileSetup({ careers, initialName = '', onComplete }: ProfileS
 
   const uniqueCareers = removeDuplicatesByName(careers);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name && careerId) {
+    if (!name || !careerId) return;
+    
+    setIsValidating(true);
+    setError('');
+    
+    try {
+      // Validar si el correo ya existe con otro rol
+      if (userEmail) {
+        const checkResult = await checkEmailWithDifferentRole(
+          userEmail, 
+          role as 'profesor' | 'estudiante',
+          userId
+        );
+        
+        if (checkResult.exists) {
+          const roleText = checkResult.existingRole === 'profesor' ? 'profesor' : 'estudiante';
+          setError(`Este correo electrónico ya está registrado como ${roleText}. No puedes registrarte con ambos roles.`);
+          setIsValidating(false);
+          return;
+        }
+      }
+      
       onComplete({ name, role, careerId });
+    } catch (error: any) {
+      console.error('Error validating email:', error);
+      setError('Error al validar el correo. Intenta de nuevo.');
+    } finally {
+      setIsValidating(false);
     }
   };
 
@@ -99,8 +130,18 @@ export function ProfileSetup({ careers, initialName = '', onComplete }: ProfileS
               </Select>
             </div>
 
-            <Button type="submit" className="w-full" disabled={!name || !careerId}>
-              Continuar
+            {error && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-md">
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            )}
+
+            <Button 
+              type="submit" 
+              className="w-full" 
+              disabled={!name || !careerId || isValidating}
+            >
+              {isValidating ? 'Validando...' : 'Continuar'}
             </Button>
           </form>
         </CardContent>

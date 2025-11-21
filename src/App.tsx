@@ -78,6 +78,8 @@ export default function App() {
       <ProfileSetup
         careers={careers}
         initialName={userProfile.name}
+        userEmail={userProfile.email}
+        userId={userProfile.uid}
         onComplete={handleProfileComplete}
       />
     );

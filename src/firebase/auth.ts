@@ -7,7 +7,7 @@ import {
   signInWithEmailAndPassword,
   updateProfile
 } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { auth, googleProvider, db } from './config';
 
 export interface UserProfile {
@@ -44,6 +44,14 @@ export const signUpWithEmail = async (
   careerId: string = '1'
 ): Promise<UserProfile | null> => {
   try {
+    // Verificar si el correo ya existe con otro rol en Firestore
+    // Nota: Esta validación es preventiva, pero la validación principal se hace en ProfileSetup
+    const checkResult = await checkEmailWithDifferentRole(email, role);
+    if (checkResult.exists) {
+      const roleText = checkResult.existingRole === 'profesor' ? 'profesor' : 'estudiante';
+      throw new Error(`Este correo electrónico ya está registrado como ${roleText}. No puedes registrarte con ambos roles.`);
+    }
+    
     const result = await createUserWithEmailAndPassword(auth, email, password);
     const user = result.user;
     
@@ -164,6 +172,21 @@ export const updateUserProfile = async (
     }
     
     const currentData = userSnap.data() as UserProfile;
+    
+    // Si se está actualizando el rol, validar que el correo no exista con otro rol
+    if (updates.role && updates.role !== currentData.role && currentData.email) {
+      const checkResult = await checkEmailWithDifferentRole(
+        currentData.email,
+        updates.role,
+        uid
+      );
+      
+      if (checkResult.exists) {
+        const roleText = checkResult.existingRole === 'profesor' ? 'profesor' : 'estudiante';
+        throw new Error(`Este correo electrónico ya está registrado como ${roleText}. No puedes tener ambos roles.`);
+      }
+    }
+    
     const updatedProfile: UserProfile = {
       ...currentData,
       ...updates,
@@ -174,7 +197,7 @@ export const updateUserProfile = async (
     return updatedProfile;
   } catch (error) {
     console.error('Error updating user profile:', error);
-    return null;
+    throw error;
   }
 };
 
@@ -193,6 +216,36 @@ export const onAuthStateChange = (callback: (user: UserProfile | null) => void) 
 // Obtener usuario actual
 export const getCurrentUser = (): User | null => {
   return auth.currentUser;
+};
+
+// Verificar si un correo ya existe con otro rol
+export const checkEmailWithDifferentRole = async (
+  email: string, 
+  newRole: 'profesor' | 'estudiante',
+  currentUserId?: string
+): Promise<{ exists: boolean; existingRole?: 'profesor' | 'estudiante' }> => {
+  try {
+    const usersRef = collection(db, 'users');
+    const q = query(usersRef, where('email', '==', email.toLowerCase().trim()));
+    const querySnapshot = await getDocs(q);
+    
+    for (const docSnap of querySnapshot.docs) {
+      const userData = docSnap.data() as UserProfile;
+      // Si es el mismo usuario, ignorar
+      if (currentUserId && userData.uid === currentUserId) {
+        continue;
+      }
+      // Si el correo existe con un rol diferente, retornar true
+      if (userData.role && userData.role !== newRole) {
+        return { exists: true, existingRole: userData.role };
+      }
+    }
+    
+    return { exists: false };
+  } catch (error) {
+    console.error('Error checking email with different role:', error);
+    return { exists: false };
+  }
 };
 
 
