@@ -35,8 +35,68 @@ Una aplicación web moderna para compartir archivos entre estudiantes y profesor
    ```
 
 3. **Configurar Firebase**
-   - Las credenciales ya están configuradas en `src/firebase/config.ts`
-   - Proyecto: `compartir-archivos-ucc`
+
+   **Opción A: Usar el proyecto existente (solo para pruebas)**
+   - El proyecto ya tiene credenciales por defecto en `src/firebase/config.ts`
+   - Puedes ejecutar directamente sin configuración adicional
+   - ⚠️ **Nota**: Estas credenciales son del proyecto de demostración
+
+   **Opción B: Usar tu propio proyecto Firebase (recomendado)**
+   
+   1. **Crear proyecto en Firebase Console**
+      - Ve a [Firebase Console](https://console.firebase.google.com/)
+      - Haz clic en "Agregar proyecto" o selecciona un proyecto existente
+      - Sigue los pasos para crear el proyecto
+   
+   2. **Obtener las credenciales**
+      - En Firebase Console, ve a **Configuración del proyecto** (⚙️)
+      - Baja hasta "Tus aplicaciones" y haz clic en el ícono `</>` (Web)
+      - Si no tienes una app web, crea una
+      - Copia el objeto de configuración que aparece (similar a esto):
+        ```javascript
+        const firebaseConfig = {
+          apiKey: "AIza...",
+          authDomain: "tu-proyecto.firebaseapp.com",
+          projectId: "tu-proyecto-id",
+          storageBucket: "tu-proyecto.firebasestorage.app",
+          messagingSenderId: "123456789",
+          appId: "1:123456789:web:abc123",
+          measurementId: "G-XXXXXXXXXX"
+        };
+        ```
+   
+   3. **Configurar variables de entorno**
+      - Copia el archivo `.env.example` a `.env`:
+        ```bash
+        # Windows (PowerShell)
+        Copy-Item .env.example .env
+        # O en Git Bash / Linux / Mac
+        cp .env.example .env
+        ```
+      - Abre el archivo `.env` y reemplaza los valores con tus credenciales:
+        ```env
+        VITE_FIREBASE_API_KEY=tu_api_key_aqui
+        VITE_FIREBASE_AUTH_DOMAIN=tu-proyecto.firebaseapp.com
+        VITE_FIREBASE_PROJECT_ID=tu-proyecto-id
+        VITE_FIREBASE_STORAGE_BUCKET=tu-proyecto.firebasestorage.app
+        VITE_FIREBASE_MESSAGING_SENDER_ID=123456789
+        VITE_FIREBASE_APP_ID=1:123456789:web:abc123
+        VITE_FIREBASE_MEASUREMENT_ID=G-XXXXXXXXXX
+        ```
+      - ⚠️ **Importante**: El archivo `.env` NO se sube a GitHub (está en `.gitignore`)
+   
+   4. **Configurar Firebase Authentication**
+      - En Firebase Console, ve a **Authentication** → **Sign-in method**
+      - Habilita **Email/Password** y **Google** (si quieres usar Google OAuth)
+   
+   5. **Configurar Firestore Database**
+      - Ve a **Firestore Database** → **Crear base de datos**
+      - Elige modo de prueba (para desarrollo) o modo de producción
+      - Selecciona una ubicación para tu base de datos
+   
+   6. **Configurar Storage**
+      - Ve a **Storage** → **Empezar**
+      - Acepta las reglas por defecto (puedes ajustarlas después)
 
 4. **Ejecutar la aplicación**
    ```bash
@@ -100,6 +160,28 @@ src/
 ```
 
 ## 🔧 Configuración Firebase
+
+### 📍 Dónde encontrar tus credenciales
+
+Si estás configurando tu propio proyecto Firebase, las credenciales las encuentras en:
+
+1. **Firebase Console**: https://console.firebase.google.com/
+2. Selecciona tu proyecto
+3. Ve a **⚙️ Configuración del proyecto** (ícono de engranaje)
+4. Baja hasta **"Tus aplicaciones"**
+5. Si no tienes una app web, haz clic en `</>` (ícono de Web) para crear una
+6. Copia los valores del objeto `firebaseConfig` que aparece
+
+### 🔐 Variables de Entorno
+
+El proyecto usa variables de entorno para las credenciales. Esto es más seguro porque:
+- Las credenciales no quedan expuestas en el código
+- Cada desarrollador puede usar su propio proyecto Firebase
+- El archivo `.env` no se sube a GitHub
+
+**Archivos importantes:**
+- `.env.example` → Plantilla con los nombres de las variables (SÍ está en GitHub)
+- `.env` → Tus credenciales reales (NO está en GitHub, está en `.gitignore`)
 
 ### Firestore Rules (Recomendadas)
 
@@ -190,17 +272,33 @@ createCareer({
 
 ## 🐛 Solución de Problemas
 
+### Error: "Firebase: Error (auth/api-key-not-valid)"
+- **Causa**: Las credenciales de Firebase no están configuradas correctamente
+- **Solución**: 
+  1. Verifica que el archivo `.env` existe en la raíz del proyecto
+  2. Asegúrate de que todas las variables comienzan con `VITE_`
+  3. Reinicia el servidor de desarrollo (`npm run dev`)
+  4. Verifica que las credenciales en `.env` coinciden con las de Firebase Console
+
 ### Error de Permisos Firebase
 - Verifica que las reglas de Firestore estén configuradas
 - Asegúrate de que el usuario esté autenticado
+- Revisa que Authentication esté habilitado en Firebase Console
 
 ### Archivos No Se Suben
-- Verifica las reglas de Storage
+- Verifica las reglas de Storage en Firebase Console
+- Asegúrate de que Storage esté habilitado
 - Revisa la consola del navegador para errores
 
 ### Datos No Aparecen
 - Ejecuta el "Crear Datos de Prueba" desde la interfaz
 - Verifica la conexión a Firebase
+- Revisa que Firestore Database esté creada y activa
+
+### La aplicación no inicia después de configurar `.env`
+- Verifica que no hay espacios alrededor del `=` en el archivo `.env`
+- Asegúrate de que todas las variables están en una sola línea
+- Reinicia el servidor de desarrollo completamente
 
 ## 📱 Responsive Design
 
